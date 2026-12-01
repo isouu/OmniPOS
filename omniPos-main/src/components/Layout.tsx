@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft,
   BarChart3,
   Boxes,
   Calculator,
@@ -17,7 +16,6 @@ import {
   Minimize2,
   Moon,
   Package,
-  PanelLeft,
   Receipt,
   RotateCcw,
   Settings,
@@ -128,9 +126,6 @@ export const Layout: React.FC<LayoutProps> = ({ currentPage, onNavigate, childre
   const currentTitle = navItems.find((i) => i.key === currentPage)?.label || t.appName;
   const currency = settings?.currency || 'DZD';
   const isPosPage = currentPage === 'pos';
-  const exitPosTarget: NavPage =
-    visibleNav.find((item) => item.key !== 'pos')?.key || 'about';
-
   return (
     <div
       className={`h-screen overflow-hidden flex ${
@@ -262,17 +257,6 @@ export const Layout: React.FC<LayoutProps> = ({ currentPage, onNavigate, childre
           <header className="no-print h-13 shrink-0 bg-white border-b border-[#D8E3F1] px-3 sm:px-4 flex items-center justify-between gap-3">
             {/* Start Zone: Prominent Side-Menu Return + Cash Status + Live Connection */}
             <div className="flex items-center gap-2 min-w-0">
-              <button
-                type="button"
-                onClick={() => onNavigate(exitPosTarget)}
-                title={t.pos.exitPos}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#102D55] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#174A83] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 shadow-xs"
-              >
-                <PanelLeft className="h-4 w-4 text-blue-200 rtl:rotate-180 shrink-0" />
-                <span>{t.pos.exitPos}</span>
-                <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180 opacity-85 shrink-0" />
-              </button>
-
               <span className="hidden sm:block h-5 w-px bg-[#D8E3F1] shrink-0" />
 
               <button
@@ -398,18 +382,6 @@ export const Layout: React.FC<LayoutProps> = ({ currentPage, onNavigate, childre
                         <span>{t.nav.invoices}</span>
                       </button>
                     )}
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setProfileMenuOpen(false);
-                        onNavigate(exitPosTarget);
-                      }}
-                      className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-[#102D55] hover:bg-[#EAF2FC] font-bold"
-                    >
-                      <PanelLeft className="h-3.5 w-3.5 text-[#174A83] rtl:rotate-180" />
-                      <span>{t.pos.exitPos}</span>
-                    </button>
 
                     <button
                       type="button"
