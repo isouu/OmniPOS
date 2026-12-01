@@ -1,8 +1,41 @@
-const { app, BrowserWindow, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, shell } = require('electron');
+const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 
 let mainWindow = null;
+
+function getTourProgressFilePath() {
+  return path.join(app.getPath('userData'), 'omnipos-tour-progress.json');
+}
+
+function readTourProgressFile() {
+  try {
+    const filePath = getTourProgressFilePath();
+    if (!fs.existsSync(filePath)) return {};
+    const raw = fs.readFileSync(filePath, 'utf8');
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeTourProgressFile(data) {
+  try {
+    const filePath = getTourProgressFilePath();
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    const tmpPath = `${filePath}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(data && typeof data === 'object' ? data : {}, null, 2), 'utf8');
+    fs.renameSync(tmpPath, filePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+ipcMain.handle('omnipos:tour-get', () => readTourProgressFile());
+ipcMain.handle('omnipos:tour-set', (_event, payload) => writeTourProgressFile(payload));
 
 function waitForServer(url, retries = 30) {
   return new Promise((resolve, reject) => {

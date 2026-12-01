@@ -34,9 +34,10 @@ export function applyKeypadKey(
     return `-${current}`;
   }
 
-  if (/^\d$/.test(key)) {
-    if (current === '0') return key;
-    if (current === '-0') return `-${key}`;
+  if (/^\d+$/.test(key)) {
+    if (current === '' && key === '00') return '0';
+    if (current === '0') return key === '00' ? '0' : key;
+    if (current === '-0') return key === '00' ? '-0' : `-${key}`;
     return `${current}${key}`;
   }
 
@@ -90,7 +91,7 @@ export function applyBarcodeKeypadKey(current: string, key: string): string {
   if (key === 'BACKSPACE') {
     return current.slice(0, -1);
   }
-  if (/^\d$/.test(key)) {
+  if (/^\d+$/.test(key)) {
     return `${current}${key}`;
   }
   return current;

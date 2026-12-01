@@ -15,6 +15,8 @@ import { ReturnsPage } from './pages/ReturnsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { SuppliersPage } from './pages/SuppliersPage';
 import { UsersPage } from './pages/UsersPage';
+import { TourProvider } from './tours/TourProvider';
+import { GuidedTourOverlay } from './components/GuidedTourOverlay';
 import { AboutPage } from './pages/AboutPage';
 
 const OmniPOSRouter: React.FC = () => {
@@ -79,9 +81,12 @@ const OmniPOSRouter: React.FC = () => {
   };
 
   return (
-    <Layout currentPage={page} onNavigate={setPage}>
-      {renderPage()}
-    </Layout>
+    <TourProvider currentPage={page} onNavigate={setPage}>
+      <Layout currentPage={page} onNavigate={setPage}>
+        {renderPage()}
+      </Layout>
+      <GuidedTourOverlay />
+    </TourProvider>
   );
 };
 

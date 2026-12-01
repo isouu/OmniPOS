@@ -10,12 +10,15 @@ export interface NumericKeypadPadProps {
   onDone?: () => void;
   onStepPlus?: () => void;
   onStepMinus?: () => void;
+  onMultiply?: () => void;
+  onDivide?: () => void;
   canStepQty?: boolean;
   clearLabel?: string;
   doneLabel?: string;
   decimalTitle?: string;
   compact?: boolean;
   layout?: 'grid3' | 'pos4';
+  fillHeight?: boolean;
 }
 
 export const NumericKeypadPad: React.FC<NumericKeypadPadProps> = ({
@@ -24,24 +27,85 @@ export const NumericKeypadPad: React.FC<NumericKeypadPadProps> = ({
   onDone,
   onStepPlus,
   onStepMinus,
+  onMultiply,
+  onDivide,
   canStepQty = false,
   clearLabel = 'Clear',
   doneLabel,
   decimalTitle,
   compact = false,
   layout = 'grid3',
+  fillHeight = false,
 }) => {
   const btnHeight = compact ? 'h-10 text-sm' : 'h-11 text-base';
 
   const digitBtnClass = `${btnHeight} rounded-lg border border-slate-200 bg-white font-mono font-semibold text-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-[0.98] transition-all tabular-nums flex items-center justify-center select-none`;
 
   if (layout === 'pos4') {
-    const posBtnH = 'h-10 text-base';
-    const posDigitClass = `${posBtnH} rounded-lg border border-slate-200 bg-slate-50 font-mono font-bold text-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-[0.98] transition-all tabular-nums flex items-center justify-center select-none`;
+    const posBtnSize = fillHeight ? 'min-h-[44px] h-full w-full' : 'h-12 w-full';
+    const posBaseBtn = `${posBtnSize} rounded-xl border-2 font-mono flex items-center justify-center select-none transition-all duration-100 shadow-sm cursor-pointer`;
+    const posDigitClass = `${posBaseBtn} border-[#C6D8ED] bg-white text-2xl xl:text-[26px] font-black text-[#102D55] hover:bg-[#EAF2FC] hover:border-[#174A83] active:bg-[#D8E7FA] active:scale-[0.95] active:shadow-inner tabular-nums`;
+    const posBackspaceClass = `${posBaseBtn} border-[#0B203D] bg-[#102D55] text-white hover:bg-[#174A83] active:bg-[#0B203D] active:scale-[0.95] active:shadow-inner`;
+    const posClearClass = `${posBaseBtn} border-red-300 bg-red-50 text-2xl xl:text-[26px] font-black text-[#DC2626] hover:bg-red-100 hover:border-red-400 active:bg-red-200 active:scale-[0.95] active:shadow-inner`;
+    const posAddSubClass = `${posBaseBtn} border-[#1D4ED8] bg-[#2563EB] text-2xl xl:text-3xl font-black text-white hover:bg-[#1D4ED8] active:bg-[#1E40AF] active:scale-[0.95] active:shadow-inner`;
+    const posMulDivClass = `${posBaseBtn} border-[#102D55] bg-[#174A83] text-2xl xl:text-3xl font-black text-white hover:bg-[#1E5CA3] active:bg-[#102D55] active:scale-[0.95] active:shadow-inner`;
+    const posEqualsClass = `${posBaseBtn} row-span-2 border-[#006B47] bg-[#00875A] text-3xl xl:text-4xl font-black text-white hover:bg-[#059669] active:bg-[#047857] active:scale-[0.96] active:shadow-inner`;
+
+    const operatorDisabled = !onStepPlus && !canStepQty;
 
     return (
-      <div dir="ltr" className="grid grid-cols-4 gap-1.5 select-none">
-        {/* Row 1: 7 8 9 Backspace */}
+      <div
+        dir="ltr"
+        className={`grid grid-cols-4 gap-2 select-none ${
+          fillHeight ? 'h-full grid-rows-5' : ''
+        }`}
+      >
+        {/* Row 1: C ÷ × Backspace */}
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label={clearLabel}
+          title={clearLabel}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => onKeyPress('CLEAR')}
+          className={posClearClass}
+        >
+          C
+        </button>
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label="Divide"
+          disabled={!onDivide}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={onDivide}
+          className={`${posMulDivClass} disabled:opacity-45 disabled:cursor-not-allowed`}
+        >
+          ÷
+        </button>
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label="Multiply"
+          disabled={!onMultiply}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={onMultiply}
+          className={`${posMulDivClass} disabled:opacity-45 disabled:cursor-not-allowed`}
+        >
+          ×
+        </button>
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label="Backspace"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => onKeyPress('BACKSPACE')}
+          className={posBackspaceClass}
+        >
+          <Delete className="h-6 w-6 stroke-[2.5]" />
+        </button>
+
+        {/* Row 2: 7 8 9 − */}
         {['7', '8', '9'].map((digit) => (
           <button
             key={digit}
@@ -57,15 +121,16 @@ export const NumericKeypadPad: React.FC<NumericKeypadPadProps> = ({
         <button
           type="button"
           tabIndex={-1}
-          aria-label="Backspace"
+          aria-label="Subtract"
+          disabled={operatorDisabled && !onStepMinus}
           onMouseDown={(e) => e.preventDefault()}
-          onClick={() => onKeyPress('BACKSPACE')}
-          className={`${posBtnH} rounded-lg bg-slate-900 text-white hover:bg-slate-800 active:scale-[0.98] transition-all flex items-center justify-center select-none`}
+          onClick={onStepMinus}
+          className={`${posAddSubClass} disabled:opacity-45 disabled:cursor-not-allowed`}
         >
-          <Delete className="h-4 w-4" />
+          −
         </button>
 
-        {/* Row 2: 4 5 6 Clear (C) */}
+        {/* Row 3: 4 5 6 + */}
         {['4', '5', '6'].map((digit) => (
           <button
             key={digit}
@@ -81,15 +146,16 @@ export const NumericKeypadPad: React.FC<NumericKeypadPadProps> = ({
         <button
           type="button"
           tabIndex={-1}
-          aria-label={clearLabel}
+          aria-label="Add"
+          disabled={operatorDisabled && !onStepPlus}
           onMouseDown={(e) => e.preventDefault()}
-          onClick={() => onKeyPress('CLEAR')}
-          className={`${posBtnH} rounded-lg border border-red-200 bg-red-50 font-mono font-bold text-red-600 hover:bg-red-100 dark:hover:bg-red-900/50 active:scale-[0.98] transition-all flex items-center justify-center select-none`}
+          onClick={onStepPlus}
+          className={`${posAddSubClass} disabled:opacity-45 disabled:cursor-not-allowed`}
         >
-          C
+          +
         </button>
 
-        {/* Row 3: 1 2 3 + */}
+        {/* Row 4: 1 2 3 = (row-span-2) */}
         {['1', '2', '3'].map((digit) => (
           <button
             key={digit}
@@ -105,15 +171,16 @@ export const NumericKeypadPad: React.FC<NumericKeypadPadProps> = ({
         <button
           type="button"
           tabIndex={-1}
-          disabled={!canStepQty}
+          title={doneLabel || 'OK'}
+          aria-label={doneLabel || 'OK'}
           onMouseDown={(e) => e.preventDefault()}
-          onClick={onStepPlus}
-          className={`${posBtnH} rounded-lg bg-slate-900 font-mono text-lg font-bold text-white hover:bg-slate-800 disabled:opacity-35 disabled:cursor-not-allowed active:scale-[0.98] transition-all flex items-center justify-center select-none`}
+          onClick={onDone}
+          className={posEqualsClass}
         >
-          +
+          =
         </button>
 
-        {/* Row 4: 0 . - Enter */}
+        {/* Row 5: 0 00 . (col 4 occupied by =) */}
         <button
           type="button"
           tabIndex={-1}
@@ -126,37 +193,26 @@ export const NumericKeypadPad: React.FC<NumericKeypadPadProps> = ({
         <button
           type="button"
           tabIndex={-1}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => onKeyPress('00')}
+          className={posDigitClass}
+        >
+          00
+        </button>
+        <button
+          type="button"
+          tabIndex={-1}
           disabled={!allowDecimal}
           title={!allowDecimal ? decimalTitle : undefined}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => onKeyPress('.')}
-          className={`${posBtnH} rounded-lg border border-slate-200 font-mono font-bold flex items-center justify-center select-none transition-all ${
+          className={`${posBaseBtn} text-2xl font-extrabold ${
             allowDecimal
-              ? 'bg-slate-50 text-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-[0.98]'
-              : 'bg-slate-100 text-slate-400 cursor-not-allowed opacity-50'
+              ? 'border-[#D8E3F1] bg-white text-[#102D55] hover:bg-[#EAF2FC] hover:border-[#93B4DC] active:bg-[#D8E7FA] active:scale-[0.95] active:shadow-inner'
+              : 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed opacity-60'
           }`}
         >
           .
-        </button>
-        <button
-          type="button"
-          tabIndex={-1}
-          disabled={!canStepQty}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={onStepMinus}
-          className={`${posBtnH} rounded-lg border border-slate-200 bg-slate-50 font-mono text-lg font-bold text-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed active:scale-[0.98] transition-all flex items-center justify-center select-none`}
-        >
-          -
-        </button>
-        <button
-          type="button"
-          tabIndex={-1}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={onDone}
-          className={`${posBtnH} rounded-lg bg-emerald-600 text-xs font-semibold text-white hover:bg-emerald-700 active:scale-[0.98] transition-all inline-flex items-center justify-center gap-1 select-none`}
-        >
-          <Check className="h-3.5 w-3.5 shrink-0" />
-          <span className="truncate">{doneLabel || 'OK'}</span>
         </button>
       </div>
     );

@@ -163,7 +163,7 @@ export const DashboardPage: React.FC<{ onNavigate: (page: NavPage) => void }> = 
       </div>
 
       {/* Primary Financial KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+      <div data-tour="dashboard-kpis" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <div className="text-xs text-slate-500">{t.dash.totalSales}</div>
           <div className="mt-1.5 font-mono text-xl font-bold text-slate-900 tabular-nums">

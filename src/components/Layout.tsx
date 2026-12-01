@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   BarChart3,
   Boxes,
   Calculator,
+  ChevronDown,
   ClipboardList,
   Download,
   FileText,
@@ -14,17 +16,22 @@ import {
   Minimize2,
   Moon,
   Package,
+  PanelLeft,
   Receipt,
   RotateCcw,
   Settings,
   ShoppingCart,
   Sun,
   Truck,
+  UserCheck,
   Users,
   Wallet,
+  Wifi,
+  WifiOff,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { usePWAInstall } from '../hooks/usePWAInstall';
+import { useTour } from '../tours/TourProvider';
 import type { PermissionKey } from '../types/omnipos';
 import { formatDZD } from '../utils/format';
 
@@ -66,6 +73,34 @@ export const Layout: React.FC<LayoutProps> = ({ currentPage, onNavigate, childre
     settings,
   } = useApp();
   const { isInstallable, isInstalled, install } = usePWAInstall();
+  const { activeTour } = useTour();
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    const onMouseDown = (e: MouseEvent) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onMouseDown);
+    return () => document.removeEventListener('mousedown', onMouseDown);
+  }, [profileMenuOpen]);
 
   const navItems: Array<{
     key: NavPage;
@@ -92,11 +127,20 @@ export const Layout: React.FC<LayoutProps> = ({ currentPage, onNavigate, childre
   const visibleNav = navItems.filter((item) => !item.perm || hasPerm(item.perm));
   const currentTitle = navItems.find((i) => i.key === currentPage)?.label || t.appName;
   const currency = settings?.currency || 'DZD';
+  const isPosPage = currentPage === 'pos';
+  const showSidebar = !isPosPage || activeTour?.tour.id === 'welcome';
+  const exitPosTarget: NavPage =
+    visibleNav.find((item) => item.key !== 'pos')?.key || 'about';
 
   return (
-    <div className="h-screen overflow-hidden flex bg-slate-50 text-slate-900">
-      {/* Desktop Sidebar (240px) - scrollable side menu */}
-      <aside className="no-print w-60 shrink-0 h-full bg-slate-900 text-slate-100 flex flex-col border-e border-slate-800">
+    <div
+      className={`h-screen overflow-hidden flex ${
+        isPosPage ? 'bg-[#EAF2FC]/55 text-[#102D55]' : 'bg-slate-50 text-slate-900'
+      }`}
+    >
+      {/* Desktop Sidebar (240px) - hidden in POS for maximum selling workspace */}
+      {showSidebar && (
+        <aside className="no-print w-60 shrink-0 h-full bg-slate-900 text-slate-100 flex flex-col border-e border-slate-800">
         <div className="px-5 py-4 border-b border-slate-800">
           <div className="flex items-center justify-between gap-2">
             <span className="text-lg font-bold tracking-tight text-white whitespace-nowrap">
@@ -106,7 +150,7 @@ export const Layout: React.FC<LayoutProps> = ({ currentPage, onNavigate, childre
           <p className="mt-0.5 text-xs text-slate-400 truncate">{t.tagline}</p>
         </div>
 
-        <nav className="flex-1 overflow-y-auto no-scrollbar p-3 space-y-1">
+        <nav data-tour="sidebar-nav" className="flex-1 overflow-y-auto no-scrollbar p-3 space-y-1">
           {visibleNav.map((item) => {
             const Icon = item.icon;
             const active = currentPage === item.key;
@@ -114,6 +158,7 @@ export const Layout: React.FC<LayoutProps> = ({ currentPage, onNavigate, childre
               <button
                 key={item.key}
                 type="button"
+                data-tour={`nav-${item.key}`}
                 onClick={() => onNavigate(item.key)}
                 className={`w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors whitespace-nowrap ${
                   active
@@ -141,7 +186,7 @@ export const Layout: React.FC<LayoutProps> = ({ currentPage, onNavigate, childre
             </button>
           )}
 
-          <div className="rounded-lg bg-slate-800/70 px-3 py-2.5 text-xs">
+          <div data-tour="sidebar-cash-status" className="rounded-lg bg-slate-800/70 px-3 py-2.5 text-xs">
             <div className="flex items-center justify-between text-slate-400">
               <span>{t.dash.cashStatus}</span>
               <span className={activeCashSession ? 'text-emerald-400 font-medium' : 'text-amber-400 font-medium'}>
@@ -156,84 +201,266 @@ export const Layout: React.FC<LayoutProps> = ({ currentPage, onNavigate, childre
           </div>
         </div>
       </aside>
+      )}
 
       {/* Main Content Shell */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Clean 3-Zone Top Bar */}
-        <header className="no-print h-14 shrink-0 bg-white border-b border-slate-200 px-6 flex items-center justify-between gap-8">
-          <div className="flex items-center gap-3 min-w-0">
-            <h1 className="text-base font-semibold text-slate-900 truncate">{currentTitle}</h1>
-          </div>
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 h-full">
+        {/* Clean Top Bar */}
+        {isPosPage ? (
+          <header className="no-print h-13 shrink-0 bg-white border-b border-[#D8E3F1] px-3 sm:px-4 flex items-center justify-between gap-3">
+            {/* Start Zone: Prominent Side-Menu Return + Cash Status + Live Connection */}
+            <div className="flex items-center gap-2 min-w-0">
+              <button
+                type="button"
+                onClick={() => onNavigate(exitPosTarget)}
+                title={t.pos.exitPos}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#102D55] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#174A83] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 shadow-xs"
+              >
+                <PanelLeft className="h-4 w-4 text-blue-200 rtl:rotate-180 shrink-0" />
+                <span>{t.pos.exitPos}</span>
+                <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180 opacity-85 shrink-0" />
+              </button>
 
-          <div className="flex items-center gap-2.5 text-xs text-slate-600 shrink-0">
-            <button
-              type="button"
-              onClick={toggleFullscreen}
-              title={isFullscreen ? t.exitFullscreen : t.enterFullscreen}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
-            >
-              {isFullscreen ? (
-                <Minimize2 className="h-3.5 w-3.5 text-slate-500" />
-              ) : (
-                <Maximize2 className="h-3.5 w-3.5 text-slate-500" />
-              )}
-              <span className="hidden md:inline">
-                {isFullscreen ? t.exitFullscreen : t.enterFullscreen}
-              </span>
-            </button>
+              <span className="hidden sm:block h-5 w-px bg-[#D8E3F1] shrink-0" />
 
-            <button
-              type="button"
-              onClick={toggleTheme}
-              title={theme === 'dark' ? t.lightMode : t.darkMode}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
-            >
-              {theme === 'dark' ? (
-                <Sun className="h-3.5 w-3.5 text-amber-500" />
-              ) : (
-                <Moon className="h-3.5 w-3.5 text-slate-500" />
-              )}
-              <span className="hidden md:inline">
-                {theme === 'dark' ? t.lightMode : t.darkMode}
-              </span>
-            </button>
+              <button
+                type="button"
+                disabled={!hasPerm('cash.manage')}
+                onClick={() => hasPerm('cash.manage') && onNavigate('cashRegister')}
+                className={`hidden sm:inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                  activeCashSession
+                    ? 'border-[#00875A]/30 bg-emerald-50 text-[#00875A] hover:bg-emerald-100/70'
+                    : 'border-red-200 bg-red-50 text-[#DC2626] hover:bg-red-100/70'
+                } disabled:cursor-default`}
+              >
+                <span>{activeCashSession ? t.dash.sessionOpen : t.dash.sessionClosed}</span>
+                {activeCashSession && (
+                  <span className="font-mono font-bold tabular-nums">
+                    {formatDZD(activeCashSession.expected_cash_cents, lang, currency)}
+                  </span>
+                )}
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setLang(lang === 'ar' ? 'fr' : 'ar')}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
-            >
-              <Globe className="h-3.5 w-3.5 text-slate-500" />
-              <span>{lang === 'ar' ? t.french : t.arabic}</span>
-            </button>
-
-            <div className="hidden sm:flex items-center gap-2 text-xs text-slate-600 whitespace-nowrap">
-              <span className="font-medium text-slate-900">{user?.full_name}</span>
-              <span aria-hidden="true">·</span>
-              <span>{user ? t.roles[user.role] : ''}</span>
+              <div
+                className={`hidden md:inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap ${
+                  isOnline
+                    ? 'border-[#D8E3F1] bg-[#EAF2FC]/70 text-[#174A83]'
+                    : 'border-red-200 bg-red-50 text-[#DC2626]'
+                }`}
+              >
+                {isOnline ? (
+                  <>
+                    <span className="h-2 w-2 rounded-full bg-[#00875A]" />
+                    <Wifi className="h-3.5 w-3.5" />
+                    <span>{t.pos.onlineStatus}</span>
+                  </>
+                ) : (
+                  <>
+                    <WifiOff className="h-3.5 w-3.5" />
+                    <span>{t.pos.offlineStatus}</span>
+                  </>
+                )}
+              </div>
             </div>
 
-            <button
-              type="button"
-              onClick={logout}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-red-600 bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-700 hover:border-red-700 transition-colors whitespace-nowrap"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>{t.logout}</span>
-            </button>
-          </div>
-        </header>
+            {/* End Zone (Visually Left in Arabic RTL): Fullscreen + Profile Dropdown + OmniPOS Logo */}
+            <div data-tour="topbar-controls" className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                title={isFullscreen ? t.exitFullscreen : t.enterFullscreen}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8E3F1] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#102D55] hover:bg-[#EAF2FC] whitespace-nowrap transition-colors"
+              >
+                {isFullscreen ? (
+                  <Minimize2 className="h-3.5 w-3.5 text-[#174A83]" />
+                ) : (
+                  <Maximize2 className="h-3.5 w-3.5 text-[#174A83]" />
+                )}
+                <span className="hidden lg:inline">
+                  {isFullscreen ? t.exitFullscreen : t.enterFullscreen}
+                </span>
+              </button>
+
+              {/* Profile & Quick Settings Dropdown */}
+              <div ref={profileMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setProfileMenuOpen((prev) => !prev)}
+                  className="inline-flex items-center gap-2 rounded-lg border border-[#D8E3F1] bg-[#EAF2FC]/70 px-2.5 py-1.5 text-xs font-semibold text-[#102D55] hover:bg-[#EAF2FC] transition-colors whitespace-nowrap"
+                >
+                  <UserCheck className="h-3.5 w-3.5 text-[#174A83]" />
+                  <span className="max-w-[110px] truncate">{user?.full_name}</span>
+                  <span className="hidden xl:inline text-[11px] font-medium text-[#174A83]">
+                    ({user ? t.roles[user.role] : ''})
+                  </span>
+                  <ChevronDown className="h-3.5 w-3.5 text-[#174A83]" />
+                </button>
+
+                {profileMenuOpen && (
+                  <div className="absolute end-0 mt-1.5 w-52 rounded-xl border border-[#D8E3F1] bg-white shadow-xl p-1.5 z-50 space-y-1 text-xs">
+                    <div className="px-2.5 py-1.5 border-b border-[#D8E3F1]">
+                      <div className="font-bold text-[#102D55] truncate">{user?.full_name}</div>
+                      <div className="text-[11px] text-[#174A83]">
+                        {user ? t.roles[user.role] : ''}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLang(lang === 'ar' ? 'fr' : 'ar');
+                        setProfileMenuOpen(false);
+                      }}
+                      className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-[#102D55] hover:bg-[#EAF2FC] font-medium"
+                    >
+                      <Globe className="h-3.5 w-3.5 text-[#174A83]" />
+                      <span>{lang === 'ar' ? t.french : t.arabic}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        toggleTheme();
+                        setProfileMenuOpen(false);
+                      }}
+                      className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-[#102D55] hover:bg-[#EAF2FC] font-medium"
+                    >
+                      {theme === 'dark' ? (
+                        <Sun className="h-3.5 w-3.5 text-[#174A83]" />
+                      ) : (
+                        <Moon className="h-3.5 w-3.5 text-[#174A83]" />
+                      )}
+                      <span>{theme === 'dark' ? t.lightMode : t.darkMode}</span>
+                    </button>
+
+                    {hasPerm('invoices.view') && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          onNavigate('invoices');
+                        }}
+                        className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-[#102D55] hover:bg-[#EAF2FC] font-medium"
+                      >
+                        <Receipt className="h-3.5 w-3.5 text-[#174A83]" />
+                        <span>{t.nav.invoices}</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        onNavigate(exitPosTarget);
+                      }}
+                      className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-[#102D55] hover:bg-[#EAF2FC] font-bold"
+                    >
+                      <PanelLeft className="h-3.5 w-3.5 text-[#174A83] rtl:rotate-180" />
+                      <span>{t.pos.exitPos}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        logout();
+                      }}
+                      className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-[#DC2626] hover:bg-red-50 font-semibold"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      <span>{t.logout}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* OmniPOS Logo Badge */}
+              <div className="flex items-center gap-2 rounded-lg bg-[#102D55] px-2.5 py-1.5 text-white shrink-0">
+                <ShoppingCart className="h-4 w-4 text-white shrink-0" />
+                <span className="text-xs sm:text-sm font-extrabold tracking-tight whitespace-nowrap">
+                  {settings?.store_name || t.appName}
+                </span>
+              </div>
+            </div>
+          </header>
+        ) : (
+          <header className="no-print h-14 shrink-0 bg-white border-b border-slate-200 px-6 flex items-center justify-between gap-8">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <h1 className="text-base font-semibold text-slate-900 truncate">{currentTitle}</h1>
+            </div>
+
+            <div data-tour="topbar-controls" className="flex items-center gap-2.5 text-xs text-slate-600 shrink-0">
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                title={isFullscreen ? t.exitFullscreen : t.enterFullscreen}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+              >
+                {isFullscreen ? (
+                  <Minimize2 className="h-3.5 w-3.5 text-slate-500" />
+                ) : (
+                  <Maximize2 className="h-3.5 w-3.5 text-slate-500" />
+                )}
+                <span className="hidden md:inline">
+                  {isFullscreen ? t.exitFullscreen : t.enterFullscreen}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleTheme}
+                title={theme === 'dark' ? t.lightMode : t.darkMode}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+              >
+                {theme === 'dark' ? (
+                  <Sun className="h-3.5 w-3.5 text-amber-500" />
+                ) : (
+                  <Moon className="h-3.5 w-3.5 text-slate-500" />
+                )}
+                <span className="hidden md:inline">
+                  {theme === 'dark' ? t.lightMode : t.darkMode}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setLang(lang === 'ar' ? 'fr' : 'ar')}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+              >
+                <Globe className="h-3.5 w-3.5 text-slate-500" />
+                <span>{lang === 'ar' ? t.french : t.arabic}</span>
+              </button>
+
+              <div className="hidden sm:flex items-center gap-2 text-xs text-slate-600 whitespace-nowrap">
+                <span className="font-medium text-slate-900">{user?.full_name}</span>
+                <span aria-hidden="true">·</span>
+                <span>{user ? t.roles[user.role] : ''}</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={logout}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-red-600 bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-700 hover:border-red-700 transition-colors whitespace-nowrap"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>{t.logout}</span>
+              </button>
+            </div>
+          </header>
+        )}
 
         <main
           className={
             currentPage === 'pos'
-              ? 'flex-1 overflow-hidden p-3 sm:p-4'
-              : 'flex-1 overflow-y-auto p-6'
+              ? 'flex-1 min-h-0 h-full overflow-y-auto lg:overflow-hidden p-2 sm:p-2.5'
+              : 'flex-1 min-h-0 overflow-y-auto p-6'
           }
         >
           <div
             className={
-              currentPage === 'pos' ? 'h-full mx-auto max-w-[1600px]' : 'mx-auto max-w-[1360px]'
+              currentPage === 'pos'
+                ? 'h-full min-h-0 w-full flex flex-col'
+                : 'mx-auto max-w-[1360px]'
             }
           >
             {children}

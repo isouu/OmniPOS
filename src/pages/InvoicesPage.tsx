@@ -46,7 +46,7 @@ export const InvoicesPage: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-slate-200 bg-white p-4 flex items-center gap-3">
+      <div data-tour="invoices-search" className="rounded-xl border border-slate-200 bg-white p-4 flex items-center gap-3">
         <Search className="h-4 w-4 text-slate-400" />
         <input
           type="text"
@@ -57,7 +57,7 @@ export const InvoicesPage: React.FC = () => {
         />
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+      <div data-tour="invoices-table" className="rounded-xl border border-slate-200 bg-white overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
@@ -68,7 +68,7 @@ export const InvoicesPage: React.FC = () => {
                 <th className="px-4 py-3 text-end font-medium">{t.total}</th>
                 <th className="px-4 py-3 text-end font-medium">{t.receipt.received}</th>
                 <th className="px-4 py-3 text-end font-medium">{t.receipt.change}</th>
-                <th className="px-4 py-3 text-end font-medium">{t.actions}</th>
+                <th data-tour="invoices-actions-col" className="px-4 py-3 text-end font-medium">{t.actions}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">

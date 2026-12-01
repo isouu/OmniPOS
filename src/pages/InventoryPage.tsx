@@ -96,7 +96,7 @@ export const InventoryPage: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* Valuation Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div data-tour="inventory-valuation" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <div className="text-xs text-slate-500">{t.inv.valuationCost}</div>
           <div className="mt-1 font-mono text-xl font-bold text-slate-900 tabular-nums">
@@ -119,6 +119,7 @@ export const InventoryPage: React.FC = () => {
           {canAdjust && (
             <button
               type="button"
+              data-tour="inventory-adjust-btn"
               onClick={() => {
                 setAdjustForm({
                   product_id: products[0] ? String(products[0].id) : '',
@@ -139,7 +140,7 @@ export const InventoryPage: React.FC = () => {
 
       {/* Filter & View Switch */}
       <div className="rounded-xl border border-slate-200 bg-white p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center rounded-lg bg-slate-100 p-1 text-xs">
+        <div data-tour="inventory-tabs" className="flex items-center rounded-lg bg-slate-100 p-1 text-xs">
           <button
             type="button"
             onClick={() => setTab('stock')}
@@ -160,7 +161,7 @@ export const InventoryPage: React.FC = () => {
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div data-tour="inventory-filter-controls" className="flex flex-wrap items-center gap-3">
           {tab === 'stock' && (
             <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
               <input
@@ -186,7 +187,7 @@ export const InventoryPage: React.FC = () => {
       </div>
 
       {tab === 'stock' ? (
-        <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+        <div data-tour="inventory-table" className="rounded-xl border border-slate-200 bg-white overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
@@ -258,7 +259,7 @@ export const InventoryPage: React.FC = () => {
           </div>
         </div>
       ) : (
-        <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+        <div data-tour="inventory-table" className="rounded-xl border border-slate-200 bg-white overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">

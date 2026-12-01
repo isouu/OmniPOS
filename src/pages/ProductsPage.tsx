@@ -395,7 +395,7 @@ export const ProductsPage: React.FC = () => {
     <div className="space-y-4">
       <div className="rounded-xl border border-slate-200 bg-white p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3 flex-1">
-          <div className="relative flex-1 min-w-[200px] max-w-xs">
+          <div data-tour="products-search" className="relative flex-1 min-w-[200px] max-w-xs">
             <Search className="h-4 w-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -406,7 +406,7 @@ export const ProductsPage: React.FC = () => {
             />
           </div>
 
-          <div className="relative flex-1 min-w-[210px] max-w-xs">
+          <div data-tour="products-barcode" className="relative flex-1 min-w-[210px] max-w-xs">
             <Barcode className="h-4 w-4 text-emerald-600 absolute start-3 top-1/2 -translate-y-1/2" />
             <input
               ref={barcodeInputRef}
@@ -437,6 +437,7 @@ export const ProductsPage: React.FC = () => {
           </div>
 
           <select
+            data-tour="products-category"
             value={catFilter}
             onChange={(e) => setCatFilter(e.target.value)}
             className="rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white"
@@ -455,7 +456,7 @@ export const ProductsPage: React.FC = () => {
         </div>
 
         {canManage && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div data-tour="products-manage-actions" className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={openCsvModal}
@@ -484,7 +485,7 @@ export const ProductsPage: React.FC = () => {
         )}
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+      <div data-tour="products-table" className="rounded-xl border border-slate-200 bg-white overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">

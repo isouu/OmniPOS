@@ -309,3 +309,25 @@ export interface CsvImportResult {
   errors: CsvImportError[];
 }
 
+export type TourId = 'welcome' | 'pos' | 'products' | 'inventory' | 'invoices' | 'reports';
+
+export interface UserTourProgress {
+  firstLoginCompleted: boolean;
+  completedTours: TourId[];
+  dismissedTours: TourId[];
+  lastStepByTour: Partial<Record<TourId, number>>;
+  updatedAt: string;
+}
+
+export type TourProgressStore = Record<string, UserTourProgress>;
+
+declare global {
+  interface Window {
+    omniposDesktop?: {
+      isElectron: boolean;
+      platform: string;
+      getTourProgress?: () => Promise<TourProgressStore>;
+      saveTourProgress?: (data: TourProgressStore) => Promise<boolean>;
+    };
+  }
+}

@@ -906,3 +906,117 @@ test('OmniPOS groups and sorts no-barcode products by category with uncategorize
   );
 });
 
+test('OmniPOS Interactive Guided Tour enforces RBAC, bilingual Arabic/French parity, real DOM anchors, and local progress persistence', async () => {
+  const {
+    TOUR_DEFINITIONS,
+    getFilteredTourSteps,
+    getLocalizedStepCopy,
+    isTourAvailableForPermissions,
+  } = await import('../src/tours/tourDefinitions.ts');
+  const {
+    applyTourStepProgress,
+    createEmptyUserTourProgress,
+    getTourUserKey,
+    markTourCompleted,
+    markTourSkipped,
+  } = await import('../src/utils/tourStorage.ts');
+
+  // 1. All 6 required tours exist with full Arabic & French translations
+  const expectedIds = ['welcome', 'pos', 'products', 'inventory', 'invoices', 'reports'];
+  assert.deepEqual(
+    TOUR_DEFINITIONS.map((d) => d.id),
+    expectedIds
+  );
+  assert.ok(translations.ar.tour.next.length > 0);
+  assert.ok(translations.fr.tour.next.length > 0);
+  assert.ok(translations.ar.tour.previous.length > 0);
+  assert.ok(translations.fr.tour.previous.length > 0);
+  assert.ok(translations.ar.tour.skip.length > 0);
+  assert.ok(translations.fr.tour.skip.length > 0);
+  assert.ok(translations.ar.tour.finish.length > 0);
+  assert.ok(translations.fr.tour.finish.length > 0);
+
+  // 2. Verify every targetSelector in every step exists in src/ as a real data-tour attribute
+  const srcFiles: string[] = [];
+  const collectTsx = (dir: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) collectTsx(full);
+      else if (entry.name.endsWith('.tsx')) srcFiles.push(fs.readFileSync(full, 'utf8'));
+    }
+  };
+  collectTsx(path.resolve(process.cwd(), 'src'));
+  const combinedUiSource = srcFiles.join('\n');
+
+  for (const tour of TOUR_DEFINITIONS) {
+    assert.ok(tour.title.ar.trim().length > 0);
+    assert.ok(tour.title.fr.trim().length > 0);
+    for (const step of tour.steps) {
+      assert.ok(step.title.ar.trim().length > 0);
+      assert.ok(step.title.fr.trim().length > 0);
+      assert.ok(step.description.ar.trim().length > 0);
+      assert.ok(step.description.fr.trim().length > 0);
+      const match = step.targetSelector.match(/\[data-tour="([^"]+)"\]/);
+      assert.ok(match, `Invalid selector format: ${step.targetSelector}`);
+      const attrName = match[1];
+      const hasStaticOrDynamicAnchor =
+        combinedUiSource.includes(`data-tour="${attrName}"`) ||
+        (attrName.startsWith('nav-') && combinedUiSource.includes('data-tour={`nav-${item.key}`}'));
+      assert.equal(hasStaticOrDynamicAnchor, true, `Missing UI element for ${step.targetSelector}`);
+    }
+  }
+
+  // 3. RBAC filtering: Admin gets all 6 tours and management steps; Cashier only gets allowed tours & read-only product copy
+  const adminHasPerm = (p: import('../src/types/omnipos.ts').PermissionKey) => hasPermission('admin', p);
+  const cashierHasPerm = (p: import('../src/types/omnipos.ts').PermissionKey) => hasPermission('cashier', p);
+  const invHasPerm = (p: import('../src/types/omnipos.ts').PermissionKey) =>
+    hasPermission('inventory_manager', p);
+
+  const adminTours = TOUR_DEFINITIONS.filter((t) => isTourAvailableForPermissions(t, adminHasPerm, 'admin')).map(
+    (t) => t.id
+  );
+  assert.deepEqual(adminTours, ['welcome', 'pos', 'products', 'inventory', 'invoices', 'reports']);
+
+  const cashierTours = TOUR_DEFINITIONS.filter((t) =>
+    isTourAvailableForPermissions(t, cashierHasPerm, 'cashier')
+  ).map((t) => t.id);
+  assert.deepEqual(cashierTours, ['welcome', 'pos', 'products', 'invoices']);
+
+  const invTours = TOUR_DEFINITIONS.filter((t) =>
+    isTourAvailableForPermissions(t, invHasPerm, 'inventory_manager')
+  ).map((t) => t.id);
+  assert.deepEqual(invTours, ['welcome', 'products', 'inventory', 'reports']);
+
+  const prodTour = TOUR_DEFINITIONS.find((t) => t.id === 'products')!;
+  const adminProdStepIds = getFilteredTourSteps(prodTour, adminHasPerm, 'admin').map((s) => s.id);
+  const cashierProdStepIds = getFilteredTourSteps(prodTour, cashierHasPerm, 'cashier').map((s) => s.id);
+  assert.ok(adminProdStepIds.includes('products-manage'));
+  assert.ok(!cashierProdStepIds.includes('products-manage'));
+
+  const cashierTableStep = getFilteredTourSteps(prodTour, cashierHasPerm, 'cashier').find(
+    (s) => s.id === 'products-table'
+  )!;
+  const cashierCopyAr = getLocalizedStepCopy(cashierTableStep, 'ar', 'cashier');
+  assert.ok(cashierCopyAr.description.includes('دون حق') || cashierCopyAr.description.includes('بسرعة'));
+
+  // 4. Progress persistence helpers (first login flag, skip, complete, per-user key)
+  assert.equal(getTourUserKey({ id: 2, username: 'Cashier1' }), '2:cashier1');
+  let prog = createEmptyUserTourProgress();
+  assert.equal(prog.firstLoginCompleted, false);
+
+  prog = applyTourStepProgress(prog, 'welcome', 2);
+  assert.equal(prog.lastStepByTour.welcome, 2);
+
+  prog = markTourSkipped(prog, 'welcome', 2);
+  assert.equal(prog.firstLoginCompleted, true);
+  assert.deepEqual(prog.dismissedTours, ['welcome']);
+
+  prog = markTourCompleted(prog, 'welcome');
+  assert.equal(prog.firstLoginCompleted, true);
+  assert.deepEqual(prog.completedTours, ['welcome']);
+  assert.deepEqual(prog.dismissedTours, []);
+  assert.equal(prog.lastStepByTour.welcome, undefined);
+});
+
+
+

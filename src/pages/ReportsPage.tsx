@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { FileSpreadsheet, Printer } from 'lucide-react';
+import { FileSpreadsheet } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../services/api';
@@ -227,7 +227,7 @@ export const ReportsPage: React.FC = () => {
     <div className="space-y-5">
       {/* Filters & Export Bar */}
       <div className="no-print rounded-xl border border-slate-200 bg-white p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 text-xs">
+        <div data-tour="reports-filters" className="flex flex-wrap items-center gap-2 text-xs">
           <input
             type="date"
             value={startDate}
@@ -267,7 +267,7 @@ export const ReportsPage: React.FC = () => {
         </div>
 
         {canExport && (
-          <div className="flex items-center gap-2">
+          <div data-tour="reports-export" className="flex items-center gap-2">
             <button
               type="button"
               onClick={exportExcel}
@@ -276,20 +276,12 @@ export const ReportsPage: React.FC = () => {
               <FileSpreadsheet className="h-4 w-4" />
               <span>{t.exportExcel}</span>
             </button>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-            >
-              <Printer className="h-4 w-4" />
-              <span>{t.exportPdf}</span>
-            </button>
           </div>
         )}
       </div>
 
       {/* Report Tabs */}
-      <div className="no-print flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1.5 w-fit text-xs">
+      <div data-tour="reports-tabs" className="no-print flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1.5 w-fit text-xs">
         {(
           [
             ['sales', t.rep.salesReport],
@@ -313,6 +305,7 @@ export const ReportsPage: React.FC = () => {
         ))}
       </div>
 
+      <div data-tour="reports-content" className="space-y-6">
       {data && tab === 'sales' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -793,6 +786,7 @@ export const ReportsPage: React.FC = () => {
           </table>
         </div>
       )}
+      </div>
     </div>
   );
 };
